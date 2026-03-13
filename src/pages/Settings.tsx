@@ -3,6 +3,9 @@ import { motion } from 'motion/react';
 import { User, Phone, Calendar, Save, ArrowLeft, Check, Camera } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { useNavigate } from 'react-router-dom';
+import { db, storage } from '../firebase';
+import { doc, updateDoc } from 'firebase/firestore';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
 
 export const Settings = () => {
   const { user, setUser } = useApp();
@@ -18,18 +21,82 @@ export const Settings = () => {
   });
 
   const [isSaved, setIsSaved] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const resizeImage = (file: File, maxWidth: number = 800): Promise<Blob> => {
+    return new Promise((resolve) => {
+      const reader = new FileReader();
+      reader.readAsDataURL(file);
+      reader.onload = (event) => {
+        const img = new Image();
+        img.src = event.target?.result as string;
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          let width = img.width;
+          let height = img.height;
+          if (width > maxWidth) {
+            height *= maxWidth / width;
+            width = maxWidth;
+          }
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          ctx?.drawImage(img, 0, 0, width, height);
+          canvas.toBlob((blob) => resolve(blob!), 'image/jpeg', 0.8);
+        };
+      };
+    });
+  };
+
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setUser(formData);
-    setIsSaved(true);
-    setTimeout(() => setIsSaved(false), 3000);
+    setIsLoading(true);
+
+    try {
+      let photoURL = formData.photoURL;
+
+      // Upload new image to Firebase Storage if a photo file was selected
+      if (photoFile) {
+        const resizedPhoto = await resizeImage(photoFile);
+        const storageRef = ref(storage, `users/${user!.uid}/profile.jpg`);
+        await uploadBytes(storageRef, resizedPhoto);
+        photoURL = await getDownloadURL(storageRef);
+      }
+
+      // Update Firestore document
+      const updatedData = {
+        firstName: formData.firstName,
+        lastName: formData.lastName,
+        birthDate: formData.birthDate,
+        phone: formData.phone,
+        email: formData.email,
+        photoURL: photoURL,
+      };
+
+      await updateDoc(doc(db, 'users', user!.uid), updatedData);
+
+      // Update context
+      setUser({ ...user, ...updatedData } as any);
+
+      // Reset photo file and show success
+      setPhotoFile(null);
+      setIsSaved(true);
+      setTimeout(() => setIsSaved(false), 3000);
+    } catch (error) {
+      console.error('Error updating profile:', error);
+      alert('Profilni yangilashda xatolik yuz berdi');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
+      setPhotoFile(file);
+      // Preview the image locally
       const reader = new FileReader();
       reader.onloadend = () => {
         setFormData({ ...formData, photoURL: reader.result as string });
@@ -141,14 +208,20 @@ export const Settings = () => {
 
             <button
               type="submit"
+              disabled={isLoading}
               className={`w-full py-5 rounded-2xl font-bold flex items-center justify-center gap-3 transition-all ${
-                isSaved ? 'bg-green-500 text-white' : 'bg-strawberry text-white hover:shadow-xl hover:shadow-strawberry/20'
+                isSaved ? 'bg-green-500 text-white' : 'bg-strawberry text-white hover:shadow-xl hover:shadow-strawberry/20 disabled:opacity-50'
               }`}
             >
               {isSaved ? (
                 <>
                   <Check size={20} />
                   Saqlandi
+                </>
+              ) : isLoading ? (
+                <>
+                  <div className="w-5 h-5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                  Saqlanmoqda...
                 </>
               ) : (
                 <>
