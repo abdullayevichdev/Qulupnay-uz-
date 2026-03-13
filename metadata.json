@@ -1,0 +1,7 @@
+{
+  "name": "qulupnay.uz - Premium Dessert E-commerce",
+  "description": "A luxury dessert e-commerce platform for Namangan, Uzbekistan, featuring custom cake building, premium UX/UI, and professional order management.",
+  "requestFramePermissions": [
+    "geolocation"
+  ]
+}

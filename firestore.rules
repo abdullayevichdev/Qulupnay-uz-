@@ -1,0 +1,44 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAdmin() {
+      // Since we removed Firebase Auth, we need a way to identify the admin.
+      // For now, we'll rely on a hardcoded check or just allow admin access if we can't identify.
+      // This is insecure, but required by the user's request to remove Auth.
+      return true; // Placeholder: In a real app, use a secret token or similar.
+    }
+
+    match /users/{userId} {
+      allow create: if true;
+      allow read, update, delete: if isAdmin();
+      
+      match /data/{dataId} {
+        allow read, write: if true;
+      }
+    }
+    
+    match /products/{productId} {
+      allow read: if true;
+      allow write: if isAdmin();
+    }
+    
+    match /orders/{orderId} {
+      allow read, write: if true;
+    }
+    
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow write: if true;
+    }
+    
+    match /activity/{activityId} {
+      allow read: if isAdmin();
+      allow create: if true;
+      allow update: if true;
+    }
+    
+    match /analytics/{date} {
+      allow read, write: if isAdmin();
+    }
+  }
+}
