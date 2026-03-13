@@ -50,40 +50,50 @@ export const Settings = () => {
     });
   };
 
+  const uploadPhotoInBackground = async (userId: string, photoFile: File, photoPreview: string) => {
+    try {
+      const resizedPhoto = await resizeImage(photoFile);
+      const storageRef = ref(storage, `users/${userId}/profile.jpg`);
+      await uploadBytes(storageRef, resizedPhoto);
+      const storageURL = await getDownloadURL(storageRef);
+
+      // Update Firestore with the Storage URL once upload is complete
+      await updateDoc(doc(db, 'users', userId), { photoURL: storageURL });
+    } catch (error) {
+      console.error('Error uploading photo', error);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
 
     try {
-      let photoURL = formData.photoURL;
-
-      // Upload new image to Firebase Storage if a photo file was selected
-      if (photoFile) {
-        const resizedPhoto = await resizeImage(photoFile);
-        const storageRef = ref(storage, `users/${user!.uid}/profile.jpg`);
-        await uploadBytes(storageRef, resizedPhoto);
-        photoURL = await getDownloadURL(storageRef);
-      }
-
-      // Update Firestore document
+      // Prepare updated data
       const updatedData = {
         firstName: formData.firstName,
         lastName: formData.lastName,
         birthDate: formData.birthDate,
         phone: formData.phone,
         email: formData.email,
-        photoURL: photoURL,
+        photoURL: formData.photoURL,
       };
 
+      // Update Firestore immediately
       await updateDoc(doc(db, 'users', user!.uid), updatedData);
 
-      // Update context
+      // Update context immediately
       setUser({ ...user, ...updatedData } as any);
 
       // Reset photo file and show success
       setPhotoFile(null);
       setIsSaved(true);
       setTimeout(() => setIsSaved(false), 3000);
+
+      // Upload photo to Storage in background if provided
+      if (photoFile) {
+        uploadPhotoInBackground(user!.uid, photoFile, formData.photoURL!);
+      }
     } catch (error) {
       console.error('Error updating profile:', error);
       alert('Profilni yangilashda xatolik yuz berdi');
