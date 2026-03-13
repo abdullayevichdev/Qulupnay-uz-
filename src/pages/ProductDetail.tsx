@@ -90,11 +90,14 @@ export const ProductDetail = () => {
             className="space-y-6"
           >
             <div className="aspect-square rounded-[40px] overflow-hidden shadow-2xl border border-white/20">
-              <img 
-                src={mainImage} 
-                alt={product.name} 
+              <img
+                src={mainImage}
+                alt={product.name}
                 className="w-full h-full object-cover transition-all duration-500"
                 referrerPolicy="no-referrer"
+                onError={(e) => {
+                  e.currentTarget.src = 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?q=80&w=800&auto=format&fit=crop';
+                }}
               />
             </div>
             <div className="grid grid-cols-4 gap-4">
@@ -104,11 +107,14 @@ export const ProductDetail = () => {
                   onClick={() => setMainImage(img)}
                   className={`aspect-square rounded-2xl overflow-hidden cursor-pointer border-2 transition-all ${mainImage === img ? 'border-strawberry' : 'border-transparent hover:border-strawberry/50'}`}
                 >
-                  <img 
-                    src={img} 
-                    alt="" 
+                  <img
+                    src={img}
+                    alt=""
                     className={`w-full h-full object-cover transition-opacity ${mainImage === img ? 'opacity-100' : 'opacity-60 hover:opacity-100'}`}
                     referrerPolicy="no-referrer"
+                    onError={(e) => {
+                      e.currentTarget.src = 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?q=80&w=800&auto=format&fit=crop';
+                    }}
                   />
                 </div>
               ))}

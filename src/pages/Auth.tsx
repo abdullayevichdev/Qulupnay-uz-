@@ -4,7 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { useApp } from "../context/AppContext";
 import { Phone, User, Mail, Calendar, ArrowRight, Camera } from "lucide-react";
 import { db, storage } from "../firebase";
-import { doc, setDoc } from "firebase/firestore";
+import { doc, setDoc, updateDoc } from "firebase/firestore";
 import { ref, uploadBytes, getDownloadURL } from "firebase/storage";
 
 export const Auth = () => {
@@ -73,19 +73,34 @@ export const Auth = () => {
     });
   };
 
+  const uploadPhotoInBackground = async (userId: string, photoFile: File) => {
+    try {
+      const resizedPhoto = await resizeImage(photoFile);
+      const storageRef = ref(storage, `users/${userId}/profile.jpg`);
+      await uploadBytes(storageRef, resizedPhoto);
+      const photoURL = await getDownloadURL(storageRef);
+      // Update Firestore with the photoURL
+      await updateDoc(doc(db, 'users', userId), { photoURL });
+    } catch (error) {
+      console.error("Error uploading photo", error);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    
+
     setIsLoading(true);
     try {
       const userId = Date.now().toString(); // Simple unique ID
-      let photoURL = null;
+      let photoURL: string | null = null;
 
+      // Create data URL preview if photo is provided
       if (formData.photo) {
-        const resizedPhoto = await resizeImage(formData.photo);
-        const storageRef = ref(storage, `users/${userId}/profile.jpg`);
-        await uploadBytes(storageRef, resizedPhoto);
-        photoURL = await getDownloadURL(storageRef);
+        photoURL = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.readAsDataURL(formData.photo!);
+        });
       }
 
       const userData = {
@@ -99,12 +114,19 @@ export const Auth = () => {
         role: 'user',
         registeredAt: new Date().toISOString(),
       };
-      
+
+      // Save user data to Firestore immediately
       await setDoc(doc(db, 'users', userId), userData);
       setUser(userData as any);
       localStorage.setItem('userId', userId);
+
       // Navigate immediately
       navigate('/');
+
+      // Upload photo in background if provided
+      if (formData.photo) {
+        uploadPhotoInBackground(userId, formData.photo);
+      }
     } catch (error) {
       console.error("Error saving user details", error);
       alert("Ro'yxatdan o'tishda xatolik yuz berdi. Iltimos, qaytadan urinib ko'ring.");

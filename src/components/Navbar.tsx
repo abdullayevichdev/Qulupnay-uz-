@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { ShoppingBag, Heart, User, Menu, X, Search, MapPin, LogIn, Instagram, Facebook, Send, Star, ChevronRight } from 'lucide-react';
+import { ShoppingBag, Heart, User, Menu, X, Search, MapPin, LogIn, Instagram, Facebook, Send, Star, ChevronRight, Settings } from 'lucide-react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useApp } from '../context/AppContext';
 import { MOCK_PRODUCTS } from '../data/products';
@@ -103,7 +103,7 @@ export const Navbar = () => {
 
           {user && (
             <div className="flex items-center gap-4">
-              <Link 
+              <Link
                 to="/profile"
                 className={`flex items-center gap-2 p-1 pr-4 rounded-full hover:bg-strawberry/10 transition-colors duration-300 ${getTextColor()}`}
               >
@@ -116,7 +116,14 @@ export const Navbar = () => {
                 </div>
                 <span className="text-xs font-bold hidden lg:block uppercase tracking-widest">{user.firstName}</span>
               </Link>
-              <button 
+              <Link
+                to="/admin"
+                className={`p-2 rounded-full hover:bg-strawberry/10 transition-colors duration-300 ${getTextColor()}`}
+                title="Admin Panel"
+              >
+                <Settings size={20} />
+              </Link>
+              <button
                 onClick={handleLogout}
                 className={`p-2 rounded-full hover:bg-strawberry/10 transition-colors duration-300 ${getTextColor()}`}
                 title="Chiqish"

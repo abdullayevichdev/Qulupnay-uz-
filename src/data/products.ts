@@ -445,7 +445,7 @@ export const MOCK_PRODUCTS: Product[] = [
     deliveryInfo: 'Namangan shahar ichida bepul',
     rating: 4.9,
     reviewsCount: 56,
-    image: 'https://parischezsharon.com/wp-content/uploads/2020/08/PARISCHEZSHARON-7560-3-scaled.jpg',
+    image: 'https://images.unsplash.com/photo-1578985545062-69928b1d9587?q=80&w=800&auto=format&fit=crop',
     stock: 5,
     description: 'Qovurilgan funduq va karamel uyg\'unligi.'
   },

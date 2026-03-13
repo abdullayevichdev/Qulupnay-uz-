@@ -47,19 +47,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [fontFamily, setFontFamily] = useState(() => localStorage.getItem('app_font') || 'Inter');
   const [activityId, setActivityId] = useState<string | null>(null);
   
-  // Load User from localStorage
+  // Load User from localStorage and listen for updates
   useEffect(() => {
     const userId = localStorage.getItem('userId');
     if (userId) {
-      const fetchUser = async () => {
-        const userDocRef = doc(db, 'users', userId);
-        const userDoc = await getDoc(userDocRef);
-        if (userDoc.exists()) {
-          setUser(userDoc.data() as UserProfile);
+      const userDocRef = doc(db, 'users', userId);
+      // Set up real-time listener for user data changes
+      const unsub = onSnapshot(userDocRef, (docSnapshot) => {
+        if (docSnapshot.exists()) {
+          setUser(docSnapshot.data() as UserProfile);
         }
         setIsAuthReady(true);
-      };
-      fetchUser();
+      });
+      return () => unsub();
     } else {
       setIsAuthReady(true);
     }
