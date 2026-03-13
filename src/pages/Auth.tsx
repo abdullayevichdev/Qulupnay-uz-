@@ -92,6 +92,16 @@ export const Auth = () => {
     setIsLoading(true);
     try {
       const userId = Date.now().toString(); // Simple unique ID
+      let photoURL: string | null = null;
+
+      // Create data URL preview if photo is provided
+      if (formData.photo) {
+        photoURL = await new Promise((resolve) => {
+          const reader = new FileReader();
+          reader.onloadend = () => resolve(reader.result as string);
+          reader.readAsDataURL(formData.photo!);
+        });
+      }
 
       const userData = {
         uid: userId,
@@ -100,7 +110,7 @@ export const Auth = () => {
         birthDate: formData.birthDate,
         phone: formData.phone,
         email: formData.email,
-        photoURL: null,
+        photoURL: photoURL,
         role: 'user',
         registeredAt: new Date().toISOString(),
       };
